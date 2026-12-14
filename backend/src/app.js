@@ -13,6 +13,7 @@ const shopRoutes = require('./routes/shop.routes');
 const gamesRoutes = require('./routes/games.routes');
 const adminRoutes = require('./routes/admin.routes');
 const featuresRoutes = require('./routes/features.routes');
+const adaptiveRoutes = require('./routes/adaptive.routes');
 const { prisma, formatDoc } = require('./prisma');
 
 // Middleware imports
@@ -21,16 +22,39 @@ const errorHandler = require('./middleware/errorHandler');
 const app = express();
 
 // ── Core Middleware ────────────────────────────────────────────────────────────
+const configuredCorsOrigins = (process.env.CORS_ORIGINS || '')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter((origin) => origin && origin !== '*');
+
+const isAllowedLocalOrigin = (origin) => {
+  try {
+    const parsed = new URL(origin);
+    return (
+      parsed.protocol === 'http:' &&
+      (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')
+    );
+  } catch {
+    return false;
+  }
+};
+
 app.use(
   cors({
     origin: (origin, callback) => {
       // Allow requests with no origin (mobile apps, curl, Postman)
       if (!origin) return callback(null, true);
       // Allow any localhost / 127.0.0.1 origin (Flutter web uses a random port)
-      if (origin.startsWith('http://localhost') || origin.startsWith('http://127.0.0.1')) {
+      if (isAllowedLocalOrigin(origin)) {
         return callback(null, true);
       }
-      callback(new Error(`CORS: origin ${origin} not allowed`));
+      // Allow explicitly configured origins (e.g., deployed Flutter Web domain)
+      if (configuredCorsOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      const err = new Error(`CORS: origin ${origin} not allowed`);
+      err.statusCode = 403;
+      return callback(err);
     },
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
@@ -79,6 +103,7 @@ app.use('/api/shop', shopRoutes);
 app.use('/api/games', gamesRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/features', featuresRoutes);
+app.use('/api/adaptive', adaptiveRoutes);
 
 // ── 404 Handler ────────────────────────────────────────────────────────────────
 app.use((req, res) => {

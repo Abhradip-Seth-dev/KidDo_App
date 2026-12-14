@@ -15,6 +15,7 @@ import 'package:kiddo_app/features/boss_fight/boss_fight_page.dart';
 import 'package:kiddo_app/features/parent/parent_spectator_page.dart';
 import 'package:kiddo_app/features/social/feed_page.dart';
 import 'package:kiddo_app/features/social/friends_and_contests_page.dart';
+import 'package:kiddo_app/features/quiz/adaptive_learning_page.dart';
 
 final GlobalKey<NavigatorState> _rootNavigatorKey =
     GlobalKey<NavigatorState>(debugLabel: 'root');
@@ -132,6 +133,21 @@ final GoRouter appRouter = GoRouter(
       path: '/contests',
       parentNavigatorKey: _rootNavigatorKey,
       builder: (context, state) => const FriendsAndContestsPage(),
+    ),
+    GoRoute(
+      path: '/adaptive',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) {
+        final extra = state.extra as Map<String, dynamic>?;
+        final subjectCode = extra?['subjectCode'] as String? ??
+            state.uri.queryParameters['subjectCode'];
+        final topicCode = extra?['topicCode'] as String? ??
+            state.uri.queryParameters['topicCode'];
+        return AdaptiveLearningPage(
+          initialSubjectCode: subjectCode,
+          initialTopicCode: topicCode,
+        );
+      },
     ),
     StatefulShellRoute.indexedStack(
       builder: (BuildContext context, GoRouterState state,

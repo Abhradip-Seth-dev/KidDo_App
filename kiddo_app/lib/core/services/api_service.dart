@@ -3,10 +3,17 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 /// Central HTTP client for the KidDO Node.js REST API.
 ///
-/// Base URL: http://localhost:3000 (dev)
+/// Configure at compile time via `--dart-define=API_BASE_URL=...`:
+/// - Flutter Web (local):  http://localhost:3000/api (default)
+/// - Android emulator:     http://10.0.2.2:3000/api
+/// - Physical Android:     http://<DEVELOPMENT_MACHINE_LAN_IP>:3000/api
+///
 /// All protected endpoints automatically attach the stored JWT token.
 class ApiService {
-  static const String _baseUrl = 'http://localhost:3000/api';
+  static const String _baseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'http://localhost:3000/api',
+  );
   static const String _tokenKey = 'kiddo_jwt_token';
 
   static final FlutterSecureStorage _storage = const FlutterSecureStorage();
@@ -89,7 +96,7 @@ class ApiService {
       return 'Connection timed out. Is the server running?';
     }
     if (e.type == DioExceptionType.connectionError) {
-      return 'Cannot reach server. Make sure the backend is running on localhost:3000';
+      return 'Cannot reach server at $_baseUrl. Make sure the backend is running.';
     }
     return e.message ?? 'Network error';
   }
